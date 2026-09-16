@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#104A82">
+<title>Nahdi Sell-Out Dashboard | Jamjoom Pharma</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script src="/vendor/chart.umd.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div id="boot" class="loading">Loading…</div>
+
+<section id="login" class="hidden">
+  <div class="login-wrap">
+    <form class="login-box" id="loginForm" autocomplete="on">
+      <div class="logos"><img class="lj" src="/img/jamjoom.png" alt="Jamjoom Pharma"><i></i><img class="ln" src="/img/nahdi.png" alt="Nahdi"></div>
+      <h1>Nahdi Sell-Out Dashboard</h1>
+      <p>Sign in with the account your admin gave you.</p>
+      <label class="field"><span>Username</span><input id="lu" autocomplete="username" autocapitalize="none" required></label>
+      <label class="field"><span>Password</span><input id="lp" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="lerr"></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <header class="hdr">
+    <div class="hdr-in">
+      <img class="lj" src="/img/jamjoom.png" alt="Jamjoom Pharma">
+      <div class="hdr-title"><b>Nahdi Sell-Out</b><span id="asof"></span></div>
+      <div class="hdr-right">
+        <img class="ln" src="/img/nahdi.png" alt="Nahdi">
+        <details class="um" id="um"><summary><span class="avatar" id="av"></span><span class="caret">▾</span></summary>
+          <div class="menu"><div class="who" id="who"></div>
+            <button type="button" id="mpw">Change password</button>
+            <button type="button" id="mout">Sign out</button></div></details>
+      </div>
+    </div>
+    <nav class="tabs" id="nav" aria-label="Pages"></nav>
+  </header>
+  <main>
+    <h2 id="ptitle" class="sr-only"></h2>
+    <div class="fbar" id="fbar">
+      <div class="fhead"><span id="fsum"></span><button class="btn ghost sm" id="ftog" type="button">Filters</button></div>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div id="page"></div>
+  </main>
+</div>
+
+<dialog id="dlg"><div class="dh"><h3 id="dlgT"></h3><button class="x" type="button" id="dlgX" aria-label="Close">&times;</button></div><div class="db" id="dlgB"></div></dialog>
+</body>
+</html>
