@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const BU_LABEL={'PRIMARY-CARE':'Primary Care','CARDIO-METABOLIC':'Cardio-Metabolic','DERMA':'Derma','Ophthalmic':'Ophthalmic','OPHTHALMIC':'Ophthalmic'};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const C={navy:'#1F3864',navy2:'#2E4D82',soft:'#A9B8D3',orange:'#C55A11',up:'#23733A',down:'#B42828',line:'#E3E8F0',muted:'#5A6781'};
+const C={navy:'#104A82',navy2:'#2F6CA8',soft:'#BCCBDD',orange:'#F58220',up:'#0E7C4A',down:'#C0392B',line:'#EEF2F6',muted:'#667085'};
 let DS=null;
 const dlg=document.getElementById('dlg');
 $('#dlgX').addEventListener('click',()=>dlg.close());
@@ -26,7 +26,7 @@ async function api(url,opts={}){
 const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function compact(v){const a=Math.abs(v);if(a>=1e6)return (v/1e6).toFixed(a>=1e8?0:1)+'M';if(a>=1e3)return (v/1e3).toFixed(a>=1e5?0:1)+'K';return nf0.format(v)}
-function money(v,full){return 'SAR '+(full?nf0.format(v):compact(v))}
+function money(v,full){const s=v<0?'−':'';v=Math.abs(v);return s+'SAR '+(full?nf0.format(v):compact(v))}
 function growth(c,p){if(!p)return c>0?null:0;return c/p-1}
 function gtxt(g){if(g===null)return '<span class="new">New</span>';const cl=g>0.0005?'up':g<-0.0005?'down':'muted';const ar=g>0.0005?'▲':g<-0.0005?'▼':'';return `<span class="${cl}">${ar} ${(g*100).toFixed(1)}%</span>`}
 function gplain(g){return g===null?'New':(g*100).toFixed(1)+'%'}
@@ -63,9 +63,9 @@ const mk=()=>S.metric;
 let CH=[];
 function killCharts(){CH.forEach(c=>c.destroy());CH=[]}
 function chart(id,cfg){const el=document.getElementById(id);if(!el||!window.Chart)return;
-  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{boxWidth:12,font:{family:'IBM Plex Sans',size:12}}}}},cfg.options||{});
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{boxWidth:12,font:{family:'Manrope',size:12,weight:'600'},usePointStyle:true,pointStyle:'rectRounded'}}}},cfg.options||{});
   CH.push(new Chart(el,cfg))}
-if(window.Chart){Chart.defaults.font.family='IBM Plex Sans, Arial, sans-serif';Chart.defaults.color=C.muted;Chart.defaults.borderColor=C.line}
+if(window.Chart){Chart.defaults.font.family='Manrope, system-ui, Arial, sans-serif';Chart.defaults.color=C.muted;Chart.defaults.borderColor=C.line}
 const tickFmt=v=>MET[S.metric].money?compact(v):compact(v);
 
 /* ---------- auth ---------- */
@@ -79,8 +79,8 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();
   catch(err){$('#lerr').textContent=err.message}
   finally{btn.disabled=false}});
 async function signOut(){try{await api('/api/logout',{method:'POST'})}catch(e){}showLogin('')}
-$('#mout').onclick=signOut;
-$('#mpw').onclick=()=>passwordForm(false);
+$('#mout').onclick=()=>{$('#um').open=false;signOut()};
+$('#mpw').onclick=()=>{$('#um').open=false;passwordForm(false)};
 $('#ftog').onclick=()=>$('#filters').classList.toggle('open');
 async function enter(user){
   ME=user;
@@ -119,40 +119,53 @@ const PAGES=[
  {id:'data',t:'Data',f:pageData,admin:true,nofilter:true},
  {id:'users',t:'Users',f:pageUsers,admin:true,nofilter:true}];
 let CUR='overview';
+function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
 function start(u){ME=u;buildModel();resetFilters();
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
-  $('#who').innerHTML=`<b>${esc(u.name)}</b>${u.role==='admin'?'Administrator':'Viewer'}${u.regions==='ALL'?'':' ('+esc(u.regions.join(', '))+')'}<br><button type="button" id="spw">Password</button> <button type="button" id="sout">Sign out</button>`;
-  $('#sout').onclick=signOut;$('#spw').onclick=()=>passwordForm(false);
-  let h='';PAGES.forEach(p=>{if(p.admin&&u.role!=='admin')return;if(p.id==='data')h+='<li class="sep">Administration</li>';h+=`<li><button type="button" data-p="${p.id}">${p.t}</button></li>`});
+  $('#av').textContent=initials(u.name);
+  $('#who').innerHTML=`<b>${esc(u.name)}</b><small>${u.role==='admin'?'Admin':'Viewer'}, ${u.regions==='ALL'?'all regions':esc(u.regions.join(', '))}</small>`;
+  let h='';PAGES.forEach(p=>{if(p.admin&&u.role!=='admin')return;if(p.id==='data')h+='<span class="gap"></span>';h+=`<button type="button" data-p="${p.id}" class="${p.admin?'admin':''}">${p.t}</button>`});
   $('#nav').innerHTML=h;$('#nav').onclick=e=>{const b=e.target.closest('button[data-p]');if(b)go(b.dataset.p)};
   go('overview');
 }
-function go(id){CUR=id;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===id));render();window.scrollTo(0,0)}
+function go(id){CUR=id;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
+  const on=$('#nav button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  render();window.scrollTo(0,0)}
+function scopeText(){
+  const all=S.regions.size===M.R.length;
+  const reg=all?'all regions':S.regions.size?[...S.regions].map(r=>r[0]+r.slice(1).toLowerCase()).join(', '):'no regions';
+  return `${periodShort()}, ${reg}${S.bu?', '+S.bu:''}${S.cat?', '+S.cat:''}${S.type?', '+S.type.toLowerCase():''}`}
+function periodShort(){return `${MON[S.m1-1]}${S.m1!==S.m2?'–'+MON[S.m2-1]:''} ${M.cy}`}
 function render(){const p=PAGES.find(x=>x.id===CUR);killCharts();
   $('#ptitle').textContent=p.t;
   $('#asof').textContent=`Data through ${MONL[M.maxM-1]} ${M.cy}`;
-  $('#filters').style.visibility='';$('#filters').innerHTML=p.nofilter?'':filterBar();$('#ftog').style.display=p.nofilter?'none':'';
-  if(!p.nofilter)bindFilters();
+  $('#fbar').classList.toggle('hidden',!!p.nofilter);
+  if(!p.nofilter){$('#filters').innerHTML=filterBar();bindFilters();$('#fsum').textContent=scopeText()}
   $('#page').innerHTML='';p.f($('#page'))}
 
 /* ---------- filters ---------- */
+let MORE=false;
 function opt(v,l,sel){return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`}
 function filterBar(){
-  const mo=(sel)=>MON.slice(0,M.maxM).map((m,i)=>opt(String(i+1),m,String(sel))).join('');
+  const mo=sel=>MON.slice(0,M.maxM).map((m,i)=>opt(String(i+1),m,String(sel))).join('');
   const reg=allowedRegions();
-  const regLbl=S.regions.size===reg.length?'All regions':S.regions.size===0?'None':[...S.regions].join(', ');
+  const regLbl=S.regions.size===reg.length?(reg.length===M.R.length?'All regions':'All my regions'):S.regions.size===0?'None':[...S.regions].join(', ');
   const cats=[...new Set(M.P.filter(p=>!S.bu||p.bu===S.bu).map(p=>p.cat))].sort();
+  const more=MORE||S.cat||S.type;
   return `
-  <label class="f">From<select id="fm1">${mo(S.m1)}</select></label>
-  <label class="f">To<select id="fm2">${mo(S.m2)}</select></label>
-  <div class="f">Region<details class="multi" id="freg"><summary>${esc(regLbl)}</summary><div class="pop">
-    <label><input type="checkbox" data-all ${S.regions.size===reg.length?'checked':''}> All regions</label>
-    ${reg.map(r=>`<label><input type="checkbox" value="${r}" ${S.regions.has(r)?'checked':''}> ${r}</label>`).join('')}</div></details></div>
+  <div class="f period">Period (${M.cy} vs ${M.py})<div class="pr"><select id="fm1" aria-label="From month">${mo(S.m1)}</select><span>to</span><select id="fm2" aria-label="To month">${mo(S.m2)}</select></div></div>
+  ${reg.length>1?`<div class="f">Region<details class="multi" id="freg"><summary>${esc(regLbl)}</summary><div class="pop">
+    <label><input type="checkbox" data-all ${S.regions.size===reg.length?'checked':''}> All</label>
+    ${reg.map(r=>`<label><input type="checkbox" value="${r}" ${S.regions.has(r)?'checked':''}> ${r}</label>`).join('')}</div></details></div>`:''}
   <label class="f">Business unit<select id="fbu">${opt('','All units',S.bu)}${M.bus.map(b=>opt(b,b,S.bu)).join('')}</select></label>
-  <label class="f">Category<select id="fcat">${opt('','All categories',S.cat)}${cats.map(c=>opt(c,c,S.cat)).join('')}</select></label>
-  <label class="f">Source<select id="ftype">${opt('','All products',S.type)}${opt('In-house','In-house',S.type)}${opt('Out-sourced','Out-sourced',S.type)}</select></label>
-  <div class="f">Measure<div class="seg" id="fmet">${Object.entries(MET).map(([k,m])=>`<button type="button" data-m="${k}" class="${S.metric===k?'on':''}">${k==='n'?'Net value':k==='s'?'Sales-out value':'Units'}</button>`).join('')}</div></div>
-  <div class="f">&nbsp;<button class="btn ghost sm" id="freset" type="button">Reset</button></div>`}
+  <div class="more ${more?'':'closed'}">
+    <label class="f">Category<select id="fcat">${opt('','All categories',S.cat)}${cats.map(c=>opt(c,c,S.cat)).join('')}</select></label>
+    <label class="f">Source<select id="ftype">${opt('','In-house and out-sourced',S.type)}${opt('In-house','In-house',S.type)}${opt('Out-sourced','Out-sourced',S.type)}</select></label>
+  </div>
+  ${more&&(S.cat||S.type)?'':`<div class="f"><span>&nbsp;</span><button class="linkbtn" id="fmoreB" type="button">${more?'Fewer filters':'More filters'}</button></div>`}
+  <span class="spacer"></span>
+  <div class="f">Show<div class="seg" id="fmet">${Object.keys(MET).map(k=>`<button type="button" data-m="${k}" class="${S.metric===k?'on':''}">${k==='n'?'Net value':k==='s'?'Sales-out':'Units'}</button>`).join('')}</div></div>
+  <div class="f"><span>&nbsp;</span><button class="btn ghost sm" id="freset" type="button">Reset</button></div>`}
 function bindFilters(){
   $('#fm1').onchange=e=>{S.m1=+e.target.value;if(S.m2<S.m1)S.m2=S.m1;render()};
   $('#fm2').onchange=e=>{S.m2=+e.target.value;if(S.m1>S.m2)S.m1=S.m2;render()};
@@ -160,13 +173,16 @@ function bindFilters(){
   $('#fcat').onchange=e=>{S.cat=e.target.value;render()};
   $('#ftype').onchange=e=>{S.type=e.target.value;render()};
   $('#fmet').onclick=e=>{const b=e.target.closest('button');if(b){S.metric=b.dataset.m;render()}};
-  $('#freset').onclick=()=>{resetFilters();render()};
-  const d=$('#freg');
+  $('#freset').onclick=()=>{resetFilters();MORE=false;render()};
+  if($('#fmoreB'))$('#fmoreB').onclick=()=>{MORE=!MORE;render()};
+  const d=$('#freg');if(!d)return;
   d.addEventListener('change',e=>{const t=e.target;if(t.dataset.all!==undefined){S.regions=new Set(t.checked?allowedRegions():[])}
     else{t.checked?S.regions.add(t.value):S.regions.delete(t.value)}
     render();const nd=$('#freg');if(nd)nd.open=true});
 }
-document.addEventListener('click',e=>{const d=$('#freg');if(d&&d.open&&!d.contains(e.target))d.open=false});
+document.addEventListener('click',e=>{
+  const d=$('#freg');if(d&&d.open&&!d.contains(e.target))d.open=false;
+  const u=$('#um');if(u&&u.open&&!u.contains(e.target))u.open=false});
 
 /* ---------- CSV ---------- */
 function csv(name,head,rows){const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -176,54 +192,57 @@ function csv(name,head,rows){const q=v=>{v=v==null?'':String(v);return /[",\n]/.
 /* ---------- pages ---------- */
 function emptyState(el){el.innerHTML='<div class="panel empty">No sales match these filters. Widen the period or clear a filter.</div>'}
 
+const BUC=['#104A82','#F58220','#0E8C7A','#5B9BD5','#8A6FB8'];
+function buColor(b){const i=M.bus.indexOf(b);return BUC[(i<0?4:i)%BUC.length]}
 function pageOverview(el){
   const rows=rowsF(false);if(!rows.length)return emptyState(el);
-  const t=total(rows),k=mk();
-  const g=growth(t.cy[k],t.py[k]);
-  const dir=g===null?'new sales with no':g>=0?'up '+(g*100).toFixed(1)+'% on':'down '+(Math.abs(g)*100).toFixed(1)+'% on';
+  const t=total(rows),k=mk(),g=growth(t.cy[k],t.py[k]);
   const active=new Set(rows.filter(r=>r[2]===M.cy&&r[4]>0).map(r=>r[0])).size;
   const activeP=new Set(rows.filter(r=>r[2]===M.py&&r[4]>0).map(r=>r[0])).size;
   const apC=t.cy.u?t.cy.n/t.cy.u:0,apP=t.py.u?t.py.n/t.py.u:0;
-  const kp=(l,c,p,f,lead)=>`<div class="kpi${lead?' lead':''}"><div class="l">${l}</div><div class="v num">${f(c)}</div><div class="d num">${gtxt(growth(c,p))} <span class="muted">vs ${f(p)}</span></div></div>`;
+  const chip=g===null?'<span class="chip up">New sales</span>':`<span class="chip ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${(Math.abs(g)*100).toFixed(1)}% vs ${M.py}</span>`;
+  const kp=(l,c,p,f,lead)=>`<div class="kpi${lead?' lead':''}"><div class="l">${l}</div><div class="v num">${f(c)}</div><div class="d num">${gtxt(growth(c,p))} <span class="muted">from ${f(p)}</span></div></div>`;
+  const bu=group(rows,r=>M.P[r[0]].bu),bl=M.bus.filter(b=>bu.has(b)).sort((a,b)=>bu.get(b).cy[k]-bu.get(a).cy[k]);
+  const buMax=Math.max(...bl.map(b=>bu.get(b).cy[k]),1);
+  const list=prodTable(rows).filter(x=>x.chg!==0).sort((a,b)=>b.chg-a.chg);
+  const gains=list.filter(x=>x.chg>0).slice(0,5),drops=list.filter(x=>x.chg<0).slice(-5).reverse();
+  const mv=x=>`<div class="mv" data-i="${x.i}"><span>${esc(x.name)}</span><small>${esc(x.bu)}</small><b class="${x.chg>=0?'up':'down'} num">${x.chg>=0?'+':''}${fmtM(x.chg)}</b></div>`;
   el.innerHTML=`
-  <p class="lede">${MET[k].label} ${fmtM(t.cy[k])}, ${dir} the same months of ${M.py}.</p>
-  <p class="lede-sub">${period()}. Nahdi pharmacy sell-out, ${S.regions.size===M.R.length?'all regions':[...S.regions].join(', ')}${S.bu?', '+esc(S.bu):''}${S.cat?', '+esc(S.cat):''}.</p>
+  <div class="hero"><div><h1>${MET[k].label} <em>${fmtM(t.cy[k])}</em> in ${periodShort()}</h1>
+    <p>Against ${fmtM(t.py[k])} in the same months of ${M.py}. Nahdi pharmacies, ${S.regions.size===M.R.length?'all regions':[...S.regions].join(', ')}${S.bu?', '+esc(S.bu):''}${S.cat?', '+esc(S.cat):''}.</p></div>${chip}</div>
   <div class="kpis">
     ${kp('Net sale value',t.cy.n,t.py.n,v=>money(v),true)}
-    ${kp('Sales-out value',t.cy.s,t.py.s,v=>money(v))}
-    ${kp('Units',t.cy.u,t.py.u,compact)}
-    ${kp('Avg net price per unit',apC,apP,v=>'SAR '+nf2.format(v))}
-    ${kp('Active SKUs',active,activeP,v=>nf0.format(v))}
+    ${kp('Units sold',t.cy.u,t.py.u,compact)}
+    ${kp('Average net price',apC,apP,v=>'SAR '+nf2.format(v))}
+    ${kp('Products selling',active,activeP,v=>nf0.format(v))}
   </div>
   <div class="grid g32">
-    <div class="panel"><h3>Monthly ${MET[k].label.toLowerCase()}</h3><p class="sub">${M.cy} against ${M.py}, full calendar</p><div class="chart tall"><canvas id="c1"></canvas></div></div>
-    <div class="panel"><h3>Growth by business unit</h3><p class="sub">${period()}</p><div class="chart tall"><canvas id="c2"></canvas></div></div>
+    <div class="panel"><h3>Month by month</h3><p class="sub">${MET[k].label}, ${M.cy} against ${M.py}</p><div class="chart tall"><canvas id="c1"></canvas></div></div>
+    <div class="panel"><h3>Business units</h3><p class="sub">${MET[k].label} and growth, ${periodShort()}</p><div class="bul">
+      ${bl.map(b=>{const o=bu.get(b),sh=t.cy[k]?o.cy[k]/t.cy[k]:0;return `<div class="bur"><span class="n">${esc(b)}</span><span class="g">${gtxt(growth(o.cy[k],o.py[k]))}</span>
+        <div class="track"><i style="width:${(o.cy[k]/buMax*100).toFixed(1)}%;background:${buColor(b)}"></i></div>
+        <small class="num">${fmtM(o.cy[k])}, ${(sh*100).toFixed(0)}% of total</small></div>`}).join('')}
+    </div></div>
   </div>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="panel"><h3>Regions</h3><p class="sub">${MET[k].label}, ${period()}</p><div class="chart"><canvas id="c3"></canvas></div></div>
-    <div class="panel"><h3>Share by business unit</h3><p class="sub">${M.cy} ${MET[k].label.toLowerCase()}</p><div class="chart"><canvas id="c4"></canvas></div></div>
+  <div class="grid g2 stack">
+    <div class="panel"><h3>Regions</h3><p class="sub">${MET[k].label}, ${periodShort()} against ${M.py}</p><div class="chart"><canvas id="c3"></canvas></div></div>
+    <div class="panel"><h3>Biggest movers</h3><p class="sub">Change in ${MET[k].label.toLowerCase()} by product. Select one for detail.</p>
+      <div class="movers"><div>${gains.map(mv).join('')||'<p class="muted">No gains in this view.</p>'}</div><div>${drops.map(mv).join('')||'<p class="muted">No declines in this view.</p>'}</div></div></div>
   </div>`;
+  el.querySelectorAll('.mv').forEach(d=>d.onclick=()=>productDetail(+d.dataset.i));
   const all=rowsF(true),cyM=Array(12).fill(0),pyM=Array(12).fill(0);
   all.forEach(r=>{const v=r[MET[k].k];if(r[2]===M.cy)cyM[r[3]-1]+=v;else pyM[r[3]-1]+=v});
   chart('c1',{type:'line',data:{labels:MON,datasets:[
-    {label:String(M.cy),data:cyM.map((v,i)=>i<M.maxM?v:null),borderColor:C.navy,backgroundColor:C.navy,borderWidth:2.5,pointRadius:3,tension:.25},
-    {label:String(M.py),data:pyM,borderColor:C.soft,backgroundColor:C.soft,borderWidth:2,borderDash:[5,4],pointRadius:2,tension:.25}]},
-    options:{interaction:{mode:'index',intersect:false},scales:{y:{ticks:{callback:tickFmt},grid:{color:C.line}},x:{grid:{display:false}}},
-     plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtM(c.parsed.y,true)}`}}}}});
-  const bu=group(rows,r=>M.P[r[0]].bu);const bl=M.bus.filter(b=>bu.has(b));
-  const bg=bl.map(b=>{const x=growth(bu.get(b).cy[k],bu.get(b).py[k]);return x===null?0:+(x*100).toFixed(1)});
-  chart('c2',{type:'bar',data:{labels:bl,datasets:[{data:bg,backgroundColor:bg.map(v=>v>=0?C.navy:C.down),barThickness:26}]},
-    options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Growth ${c.parsed.x}% (${fmtM(bu.get(bl[c.dataIndex]).cy[k])} vs ${fmtM(bu.get(bl[c.dataIndex]).py[k])})`}}},
-     scales:{x:{ticks:{callback:v=>v+'%'},grid:{color:C.line}},y:{grid:{display:false}}}}});
+    {label:String(M.cy),data:cyM.map((v,i)=>i<M.maxM?v:null),borderColor:C.navy,backgroundColor:'rgba(16,74,130,.08)',fill:true,borderWidth:2.5,pointRadius:3,pointBackgroundColor:C.navy,tension:.3},
+    {label:String(M.py),data:pyM,borderColor:C.soft,borderWidth:2,borderDash:[5,5],pointRadius:0,tension:.3}]},
+    options:{interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{callback:tickFmt},grid:{color:C.line},border:{display:false}},x:{grid:{display:false}}},
+     plugins:{legend:{position:'top',align:'end'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtM(c.parsed.y,true)}`}}}}});
   const rg=group(rows,r=>M.R[r[1]]);const rl=[...rg.keys()].sort((a,b)=>rg.get(b).cy[k]-rg.get(a).cy[k]);
-  chart('c3',{type:'bar',data:{labels:rl,datasets:[
-    {label:String(M.py),data:rl.map(r=>rg.get(r).py[k]),backgroundColor:C.soft},
-    {label:String(M.cy),data:rl.map(r=>rg.get(r).cy[k]),backgroundColor:C.navy}]},
-    options:{scales:{y:{ticks:{callback:tickFmt},grid:{color:C.line}},x:{grid:{display:false}}},
-     plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtM(c.parsed.y,true)}`,afterBody:it=>{const r=rg.get(rl[it[0].dataIndex]);return 'Growth '+gplain(growth(r.cy[k],r.py[k]))}}}}}});
-  const tot=bl.reduce((s,b)=>s+bu.get(b).cy[k],0);
-  chart('c4',{type:'doughnut',data:{labels:bl,datasets:[{data:bl.map(b=>bu.get(b).cy[k]),backgroundColor:[C.navy,C.orange,'#7C93BD','#D9A57E'],borderColor:'#fff',borderWidth:2}]},
-    options:{cutout:'62%',plugins:{legend:{position:'right'},tooltip:{callbacks:{label:c=>`${c.label}: ${fmtM(c.parsed,true)} (${tot?(c.parsed/tot*100).toFixed(1):0}%)`}}}}});
+  chart('c3',{type:'bar',data:{labels:rl.map(r=>r[0]+r.slice(1).toLowerCase()),datasets:[
+    {label:String(M.py),data:rl.map(r=>rg.get(r).py[k]),backgroundColor:C.soft,borderRadius:4},
+    {label:String(M.cy),data:rl.map(r=>rg.get(r).cy[k]),backgroundColor:C.navy,borderRadius:4}]},
+    options:{scales:{y:{ticks:{callback:tickFmt},grid:{color:C.line},border:{display:false}},x:{grid:{display:false}}},
+     plugins:{legend:{position:'top',align:'end'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtM(c.parsed.y,true)}`,afterBody:it=>{const r=rg.get(rl[it[0].dataIndex]);return 'Growth '+gplain(growth(r.cy[k],r.py[k]))}}}}}});
 }
 
 const OPEN=new Set();
@@ -318,9 +337,9 @@ function productDetail(i){
     options:{scales:{y:{ticks:{callback:tickFmt},grid:{color:C.line}},x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtM(c.parsed.y,true)}`}}}}});
 }
 
-function heat(g){if(g===null)return 'background:#E6ECF5';const v=Math.max(-.5,Math.min(.5,g))/.5;
+function heat(g){if(g===null)return 'background:#EAF1F8';const v=Math.max(-.5,Math.min(.5,g))/.5;
   const mix=(a,b,t)=>Math.round(a+(b-a)*t);
-  const [r,gg,b]=v>=0?[mix(255,35,v*.75),mix(255,115,v*.75),mix(255,58,v*.75)]:[mix(255,180,-v*.75),mix(255,40,-v*.75),mix(255,40,-v*.75)];
+  const [r,gg,b]=v>=0?[mix(255,14,v*.8),mix(255,124,v*.8),mix(255,74,v*.8)]:[mix(255,192,-v*.8),mix(255,57,-v*.8),mix(255,43,-v*.8)];
   return `background:rgb(${r},${gg},${b});color:${Math.abs(v)>.6?'#fff':'inherit'}`}
 function pageRegions(el){
   const rows=rowsF(false);if(!rows.length)return emptyState(el);
