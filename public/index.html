@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nahdi Sell-Out Dashboard | Jamjoom Pharma</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script src="/vendor/chart.umd.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div id="boot" class="loading">Loading…</div>
+<section id="login" class="hidden">
+  <form class="login-box" id="loginForm" autocomplete="on">
+    <h1>Nahdi Sell-Out</h1>
+    <p>Jamjoom Pharma sales dashboard. Sign in to continue.</p>
+    <label class="field"><span>Username</span><input id="lu" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="lp" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="lerr"></div>
+    <button class="btn" style="width:100%;justify-content:center" type="submit">Sign in</button>
+  </form>
+</section>
+<div id="app" class="hidden">
+  <nav class="side">
+    <div class="brand"><b>Nahdi Sell-Out</b><small>Jamjoom Pharma</small></div>
+    <ul class="navlist" id="nav"></ul>
+    <div class="who" id="who"></div>
+  </nav>
+  <main>
+    <div class="topbar">
+      <div class="topline"><h2 id="ptitle"></h2>
+        <div class="tools"><span class="asof" id="asof"></span>
+          <button class="btn ghost sm ftoggle" id="ftog" type="button">Filters</button>
+          <button class="btn ghost sm mobile-out" id="mpw" type="button">Password</button><button class="btn ghost sm mobile-out" id="mout" type="button">Sign out</button></div></div>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div id="page"></div>
+  </main>
+</div>
+<dialog id="dlg"><div class="dh"><h3 id="dlgT"></h3><button class="x" type="button" id="dlgX" aria-label="Close">&times;</button></div><div class="db" id="dlgB"></div></dialog>
+</body>
+</html>
