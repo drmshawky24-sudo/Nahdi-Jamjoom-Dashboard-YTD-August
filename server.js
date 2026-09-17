@@ -27,7 +27,7 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
   });
   next();
 });
@@ -95,6 +95,7 @@ app.post('/api/login', (req, res) => {
 app.post('/api/logout', (req, res) => { res.clearCookie(COOKIE, { path: '/' }); res.json({ ok: true }); });
 app.get('/api/me', auth, (req, res) => res.json({ user: store.publicUser(req.user) }));
 app.post('/api/me/password', auth, (req, res) => {
+  if (req.user.fixed) return res.status(403).json({ error: 'This account has a fixed password. Ask the admin to change it.' });
   const { current, next: pw } = req.body || {};
   if (!bcrypt.compareSync(String(current || ''), req.user.hash)) return res.status(400).json({ error: 'Current password is incorrect.' });
   if (!validPassword(pw)) return res.status(400).json({ error: 'New password needs 8 to 128 characters.' });
@@ -177,7 +178,7 @@ app.get('/api/admin/users', auth, admin, (req, res) => res.json({ users: store.g
 app.post('/api/admin/users', auth, admin, handle((req, res) => {
   const c = cleanUser(req.body);
   const u = store.newUser(c);
-  u.mustChange = req.body.mustChange !== false;
+  u.mustChange = req.body.mustChange === true;
   store.getUsers().push(u); store.saveUsers();
   res.json({ user: store.publicUser(u) });
 }));
@@ -186,11 +187,13 @@ app.put('/api/admin/users/:id', auth, admin, handle((req, res) => {
   if (!u) return res.status(404).json({ error: 'User not found.' });
   const c = cleanUser(req.body, u);
   const self = u.id === req.user.id;
+  if (u.fixed && c.password) throw new UserError('This account has a fixed password set in seed/users.json. Change it there.');
+  if (u.fixed) c.active = true;
   if (self) { c.role = u.role; c.active = true; }
   if (u.role === 'admin' && (c.role !== 'admin' || !c.active) && activeAdmins().length <= 1) throw new UserError('Keep at least one active admin.');
   const scopeChanged = u.role !== c.role || JSON.stringify(u.regions) !== JSON.stringify(c.regions) || u.active !== c.active;
   Object.assign(u, { name: c.name, username: c.username, role: c.role, regions: c.regions, active: c.active });
-  if (c.password) { u.hash = bcrypt.hashSync(c.password, 10); u.mustChange = !self && req.body.mustChange !== false; }
+  if (c.password) { u.hash = bcrypt.hashSync(c.password, 10); u.mustChange = !self && req.body.mustChange === true; }
   if (c.password || scopeChanged) u.tokenVersion++;
   store.saveUsers();
   if (self) issue(res, u);

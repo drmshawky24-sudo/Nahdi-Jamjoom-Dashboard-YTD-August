@@ -115,14 +115,13 @@ const PAGES=[
  {id:'bu',t:'BU & Category',f:pageBU},
  {id:'products',t:'Products',f:pageProducts},
  {id:'regions',t:'Regions',f:pageRegions},
- {id:'pv',t:'Price & Volume',f:pagePV},
  {id:'data',t:'Data',f:pageData,admin:true,nofilter:true},
  {id:'users',t:'Users',f:pageUsers,admin:true,nofilter:true}];
 let CUR='overview';
 function initials(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
 function start(u){ME=u;buildModel();resetFilters();
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
-  $('#av').textContent=initials(u.name);
+  $('#av').textContent=initials(u.name);$('#nm').textContent=u.name;$('#mpw').classList.toggle('hidden',!!u.fixed);
   $('#who').innerHTML=`<b>${esc(u.name)}</b><small>${u.role==='admin'?'Admin':'Viewer'}, ${u.regions==='ALL'?'all regions':esc(u.regions.join(', '))}</small>`;
   let h='';PAGES.forEach(p=>{if(p.admin&&u.role!=='admin')return;if(p.id==='data')h+='<span class="gap"></span>';h+=`<button type="button" data-p="${p.id}" class="${p.admin?'admin':''}">${p.t}</button>`});
   $('#nav').innerHTML=h;$('#nav').onclick=e=>{const b=e.target.closest('button[data-p]');if(b)go(b.dataset.p)};
@@ -165,7 +164,7 @@ function filterBar(){
   ${more&&(S.cat||S.type)?'':`<div class="f"><span>&nbsp;</span><button class="linkbtn" id="fmoreB" type="button">${more?'Fewer filters':'More filters'}</button></div>`}
   <span class="spacer"></span>
   <div class="f">Show<div class="seg" id="fmet">${Object.keys(MET).map(k=>`<button type="button" data-m="${k}" class="${S.metric===k?'on':''}">${k==='n'?'Net value':k==='s'?'Sales-out':'Units'}</button>`).join('')}</div></div>
-  <div class="f"><span>&nbsp;</span><button class="btn ghost sm" id="freset" type="button">Reset</button></div>`}
+  <div class="f"><span>&nbsp;</span><button class="btn line sm" id="freset" type="button">↺ Reset</button></div>`}
 function bindFilters(){
   $('#fm1').onchange=e=>{S.m1=+e.target.value;if(S.m2<S.m1)S.m2=S.m1;render()};
   $('#fm2').onchange=e=>{S.m2=+e.target.value;if(S.m1>S.m2)S.m1=S.m2;render()};
@@ -192,15 +191,14 @@ function csv(name,head,rows){const q=v=>{v=v==null?'':String(v);return /[",\n]/.
 /* ---------- pages ---------- */
 function emptyState(el){el.innerHTML='<div class="panel empty">No sales match these filters. Widen the period or clear a filter.</div>'}
 
-const BUC=['#104A82','#F58220','#0E8C7A','#5B9BD5','#8A6FB8'];
+const BUC=['#1D63A8','#F58220','#00946F','#7A5CC2','#5F6E85'];
 function buColor(b){const i=M.bus.indexOf(b);return BUC[(i<0?4:i)%BUC.length]}
 function pageOverview(el){
   const rows=rowsF(false);if(!rows.length)return emptyState(el);
   const t=total(rows),k=mk(),g=growth(t.cy[k],t.py[k]);
   const active=new Set(rows.filter(r=>r[2]===M.cy&&r[4]>0).map(r=>r[0])).size;
   const activeP=new Set(rows.filter(r=>r[2]===M.py&&r[4]>0).map(r=>r[0])).size;
-  const apC=t.cy.u?t.cy.n/t.cy.u:0,apP=t.py.u?t.py.n/t.py.u:0;
-  const chip=g===null?'<span class="chip up">New sales</span>':`<span class="chip ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${(Math.abs(g)*100).toFixed(1)}% vs ${M.py}</span>`;
+  const chip=g===null?'<span class="chip up">New<small>no sales last year</small></span>':`<span class="chip ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${(Math.abs(g)*100).toFixed(1)}%<small>vs ${periodShort().replace(M.cy,M.py)}</small></span>`;
   const kp=(l,c,p,f,lead)=>`<div class="kpi${lead?' lead':''}"><div class="l">${l}</div><div class="v num">${f(c)}</div><div class="d num">${gtxt(growth(c,p))} <span class="muted">from ${f(p)}</span></div></div>`;
   const bu=group(rows,r=>M.P[r[0]].bu),bl=M.bus.filter(b=>bu.has(b)).sort((a,b)=>bu.get(b).cy[k]-bu.get(a).cy[k]);
   const buMax=Math.max(...bl.map(b=>bu.get(b).cy[k]),1);
@@ -208,18 +206,16 @@ function pageOverview(el){
   const gains=list.filter(x=>x.chg>0).slice(0,5),drops=list.filter(x=>x.chg<0).slice(-5).reverse();
   const mv=x=>`<div class="mv" data-i="${x.i}"><span>${esc(x.name)}</span><small>${esc(x.bu)}</small><b class="${x.chg>=0?'up':'down'} num">${x.chg>=0?'+':''}${fmtM(x.chg)}</b></div>`;
   el.innerHTML=`
-  <div class="hero"><div><h1>${MET[k].label} <em>${fmtM(t.cy[k])}</em> in ${periodShort()}</h1>
+  <div class="hero"><div><p class="eyebrow">${MET[k].label}, ${periodShort()}</p><h1 class="num">${fmtM(t.cy[k])}</h1>
     <p>Against ${fmtM(t.py[k])} in the same months of ${M.py}. Nahdi pharmacies, ${S.regions.size===M.R.length?'all regions':[...S.regions].join(', ')}${S.bu?', '+esc(S.bu):''}${S.cat?', '+esc(S.cat):''}.</p></div>${chip}</div>
   <div class="kpis">
-    ${kp('Net sale value',t.cy.n,t.py.n,v=>money(v),true)}
-    ${kp('Units sold',t.cy.u,t.py.u,compact)}
-    ${kp('Average net price',apC,apP,v=>'SAR '+nf2.format(v))}
+    ${[['n','Net sale value',v=>money(v)],['s','Sales-out value',v=>money(v)],['u','Units sold',compact]].filter(x=>x[0]!==k).map(x=>kp(x[1],t.cy[x[0]],t.py[x[0]],x[2])).join('')}
     ${kp('Products selling',active,activeP,v=>nf0.format(v))}
   </div>
   <div class="grid g32">
     <div class="panel"><h3>Month by month</h3><p class="sub">${MET[k].label}, ${M.cy} against ${M.py}</p><div class="chart tall"><canvas id="c1"></canvas></div></div>
     <div class="panel"><h3>Business units</h3><p class="sub">${MET[k].label} and growth, ${periodShort()}</p><div class="bul">
-      ${bl.map(b=>{const o=bu.get(b),sh=t.cy[k]?o.cy[k]/t.cy[k]:0;return `<div class="bur"><span class="n">${esc(b)}</span><span class="g">${gtxt(growth(o.cy[k],o.py[k]))}</span>
+      ${bl.map(b=>{const o=bu.get(b),sh=t.cy[k]?o.cy[k]/t.cy[k]:0;return `<div class="bur"><span class="n"><i style="background:${buColor(b)}"></i>${esc(b)}</span><span class="g">${gtxt(growth(o.cy[k],o.py[k]))}</span>
         <div class="track"><i style="width:${(o.cy[k]/buMax*100).toFixed(1)}%;background:${buColor(b)}"></i></div>
         <small class="num">${fmtM(o.cy[k])}, ${(sh*100).toFixed(0)}% of total</small></div>`}).join('')}
     </div></div>
@@ -227,7 +223,7 @@ function pageOverview(el){
   <div class="grid g2 stack">
     <div class="panel"><h3>Regions</h3><p class="sub">${MET[k].label}, ${periodShort()} against ${M.py}</p><div class="chart"><canvas id="c3"></canvas></div></div>
     <div class="panel"><h3>Biggest movers</h3><p class="sub">Change in ${MET[k].label.toLowerCase()} by product. Select one for detail.</p>
-      <div class="movers"><div>${gains.map(mv).join('')||'<p class="muted">No gains in this view.</p>'}</div><div>${drops.map(mv).join('')||'<p class="muted">No declines in this view.</p>'}</div></div></div>
+      <div class="movers"><div><h4 class="up">Growing most</h4>${gains.map(mv).join('')||'<p class="muted">No gains in this view.</p>'}</div><div><h4 class="down">Declining most</h4>${drops.map(mv).join('')||'<p class="muted">No declines in this view.</p>'}</div></div></div>
   </div>`;
   el.querySelectorAll('.mv').forEach(d=>d.onclick=()=>productDetail(+d.dataset.i));
   const all=rowsF(true),cyM=Array(12).fill(0),pyM=Array(12).fill(0);
@@ -257,7 +253,7 @@ function pageBU(el){
       exp.push([b,x.split('|')[1],cat.get(x)]);if(open)body+=line('cat',esc(x.split('|')[1]),cat.get(x))})});
   body+=line('tot','Total',t);
   el.innerHTML=`<div class="panel"><div class="ph"><div><h3>Business unit and category</h3><p class="sub">${period()}. Values in SAR. Select a unit to show its categories.</p></div>
-    <div class="tools"><button class="btn ghost sm" id="expAll" type="button">Expand all</button><button class="btn ghost sm" id="csvBU" type="button">Export CSV</button></div></div>
+    <div class="tools"><button class="btn ghost sm" id="expAll" type="button">Expand all</button><button class="btn line sm" id="csvBU" type="button">⤓ Export CSV</button></div></div>
     <div class="tw"><table><thead><tr><th>Unit / category</th><th>Units ${M.py}</th><th>Units ${M.cy}</th><th>Growth</th><th>Net value ${M.py}</th><th>Net value ${M.cy}</th><th>Growth</th><th>Share</th></tr></thead><tbody id="butb">${body}</tbody></table></div></div>
   <div class="panel" style="margin-top:18px"><h3>Categories ranked</h3><p class="sub">${MET[k].label}, ${period()}</p><div class="chart tall"><canvas id="c5"></canvas></div></div>`;
   $('#butb').onclick=e=>{const tr=e.target.closest('tr[data-b]');if(!tr)return;const b=tr.dataset.b;OPEN.has(b)?OPEN.delete(b):OPEN.add(b);render()};
@@ -290,7 +286,7 @@ function pageProducts(el){
   <div class="panel" style="margin-top:18px"><div class="ph"><div><h3>All products</h3><p class="sub">${list.length} SKUs. Select a row for its monthly detail.</p></div>
    <div class="tools"><input type="search" id="pq" placeholder="Search product or code" value="${esc(PQ)}">
    <select id="pflag" class="btn ghost sm" style="font-weight:400">${opt('','All SKUs',PFLAG)}${opt('new','New this year',PFLAG)}${opt('lost','No sales this year',PFLAG)}${opt('down','Declining',PFLAG)}</select>
-   <button class="btn ghost sm" id="pcsv" type="button">Export CSV</button></div></div>
+   <button class="btn line sm" id="pcsv" type="button">⤓ Export CSV</button></div></div>
    <div class="tw"><table><thead id="pth"></thead><tbody id="ptb"></tbody></table></div><div class="pager" id="ppg"></div></div>`;
   el.querySelectorAll('.mv').forEach(d=>d.onclick=()=>productDetail(+d.dataset.i));
   const cols=[['name','Product'],['code','Code'],['bu','Unit'],['cat','Category'],['pyv',`${M.py}`],['cyv',`${M.cy}`],['chg','Change'],['gr','Growth'],['share','Share']];
@@ -369,26 +365,6 @@ function pageRegions(el){
   drawR(regs[0]);
 }
 
-function pv(rows){const g=group(rows,r=>r[0]);let vol=0,pr=0;
-  g.forEach(o=>{const pp=o.py.u?o.py.n/o.py.u:(o.cy.u?o.cy.n/o.cy.u:0);const v=(o.cy.u-o.py.u)*pp;vol+=v;pr+=(o.cy.n-o.py.n)-v});
-  const t=total(rows);return{py:t.py.n,cy:t.cy.n,vol,pr}}
-function pagePV(el){
-  const rows=rowsF(false);if(!rows.length)return emptyState(el);
-  const a=pv(rows),bu=M.bus.map(b=>[b,pv(rows.filter(r=>M.P[r[0]].bu===b))]).filter(x=>x[1].py||x[1].cy);
-  el.innerHTML=`<div class="grid g32"><div class="panel"><h3>What moved net sale value</h3><p class="sub">${period()}, SAR</p><div class="chart tall"><canvas id="c7"></canvas></div></div>
-  <div class="panel"><h3>How to read this</h3><dl class="pv"><dt>${M.py} net value</dt><dd class="num">${money(a.py,true)}</dd><dt>Volume effect</dt><dd class="num ${a.vol>=0?'up':'down'}">${a.vol>=0?'+':''}${money(a.vol,true)}</dd><dt>Price and mix effect</dt><dd class="num ${a.pr>=0?'up':'down'}">${a.pr>=0?'+':''}${money(a.pr,true)}</dd><dt>${M.cy} net value</dt><dd class="num">${money(a.cy,true)}</dd></dl>
-   <p class="muted" style="margin:0">Volume effect is the change in units at last year's average net price, worked out per SKU and added up. Price and mix is everything else.</p>
-   <p class="note">The source file holds one reference net price per SKU for both years, so the price effect mostly reflects shifts in product mix rather than list-price changes.</p></div></div>
-  <div class="panel" style="margin-top:18px"><h3>By business unit</h3><p class="sub">${period()}, SAR</p><div class="tw"><table><thead><tr><th>Unit</th><th>${M.py}</th><th>Volume effect</th><th>Price and mix</th><th>${M.cy}</th><th>Growth</th></tr></thead><tbody>
-  ${bu.map(([b,x])=>`<tr><td>${esc(b)}</td><td class="num">${nf0.format(x.py)}</td><td class="num ${x.vol>=0?'up':'down'}">${nf0.format(x.vol)}</td><td class="num ${x.pr>=0?'up':'down'}">${nf0.format(x.pr)}</td><td class="num">${nf0.format(x.cy)}</td><td>${gtxt(growth(x.cy,x.py))}</td></tr>`).join('')}
-  <tr class="tot"><td>Total</td><td class="num">${nf0.format(a.py)}</td><td class="num">${nf0.format(a.vol)}</td><td class="num">${nf0.format(a.pr)}</td><td class="num">${nf0.format(a.cy)}</td><td>${gtxt(growth(a.cy,a.py))}</td></tr></tbody></table></div></div>`;
-  const s1=a.py,s2=a.py+a.vol,s3=s2+a.pr;
-  chart('c7',{type:'bar',data:{labels:[`${M.py}`,'Volume','Price and mix',`${M.cy}`],datasets:[{data:[[0,s1],[s1,s2],[s2,s3],[0,a.cy]],
-    backgroundColor:[C.soft,a.vol>=0?C.up:C.down,a.pr>=0?C.up:C.down,C.navy],barPercentage:.6}]},
-    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const v=[a.py,a.vol,a.pr,a.cy][c.dataIndex];return money(v,true)}}}},
-     scales:{y:{beginAtZero:true,ticks:{callback:v=>compact(v)},grid:{color:C.line}},x:{grid:{display:false}}}}});
-}
-
 /* ---------- admin: data ---------- */
 function pageData(el){
   const zp=M.P.filter((p,i)=>M.rows.some(r=>r[0]===i&&r[4]>0&&r[6]===0)).map(p=>p.name);
@@ -431,10 +407,10 @@ async function pageUsers(el){
   try{ULIST=(await api('/api/admin/users')).users}catch(e){el.innerHTML=`<div class="panel err">${esc(e.message)}</div>`;return}
   if(CUR!=='users')return;
   el.innerHTML=`<div class="panel"><div class="ph"><div><h3>Users</h3><p class="sub">Admins can load data and manage users. Viewers see the dashboard only, limited to their regions.</p></div>
-   <div class="tools"><button class="btn" id="nu" type="button">Add user</button></div></div>
+   <div class="tools"><button class="btn" id="nu" type="button">+ Add user</button></div></div>
    <div class="tw"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Regions</th><th>Status</th><th></th></tr></thead><tbody>
-   ${ULIST.map((u,i)=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${u.role==='admin'?'Admin':'Viewer'}</td><td>${u.regions==='ALL'?'All':esc(u.regions.join(', '))}</td><td>${u.active?(u.mustChange?'Password change pending':'Active'):'<span class="down">Disabled</span>'}</td>
-   <td><button class="btn ghost sm" data-e="${i}" type="button">Edit</button> ${u.id===ME.id?'':`<button class="btn warn sm" data-d="${i}" type="button">Delete</button>`}</td></tr>`).join('')}
+   ${ULIST.map((u,i)=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${u.role==='admin'?'Admin':'Viewer'}</td><td>${u.regions==='ALL'?'All':esc(u.regions.join(', '))}</td><td>${u.active?(u.fixed?'Active, fixed password':u.mustChange?'Password change pending':'Active'):'<span class="down">Disabled</span>'}</td>
+   <td><button class="btn ghost sm" data-e="${i}" type="button">Edit</button> ${u.id===ME.id||u.fixed?'':`<button class="btn warn sm" data-d="${i}" type="button">Delete</button>`}</td></tr>`).join('')}
    </tbody></table></div></div>`;
   $('#nu').onclick=()=>userForm(-1);
   el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>userForm(+b.dataset.e));
@@ -448,12 +424,12 @@ function userForm(i){
   $('#dlgB').innerHTML=`<form id="uf">
    <label class="field"><span>Full name</span><input id="un" value="${esc(u.name)}" required maxlength="80"></label>
    <label class="field"><span>Username</span><input id="uu" value="${esc(u.username)}" required autocomplete="off" pattern="[A-Za-z0-9._\\-]{3,40}"></label>
-   <label class="field"><span>${i>=0?'New password (leave blank to keep)':'Temporary password'}</span><input id="upw" type="password" minlength="8" ${i>=0?'':'required'} autocomplete="new-password"></label>
-   ${self?'':'<p class="muted" style="margin:-6px 0 12px;font-size:12.5px">The user will be asked to change a password you set here.</p>'}
+   <label class="field"><span>${i>=0?'New password (leave blank to keep)':'Password'}</span><input id="upw" type="password" minlength="8" ${i>=0?'':'required'} ${u.fixed?'disabled placeholder="Fixed password"':''} autocomplete="new-password"></label>
+   ${self||u.fixed?'':`<label class="field" style="display:flex;gap:8px;align-items:center;margin-top:-4px"><input type="checkbox" id="umc" ${i<0?'':(u.mustChange?'checked':'')} style="width:auto"> <span style="margin:0">Ask for a new password at first sign-in</span></label>`}
    <label class="field"><span>Role</span><select id="ur" ${self?'disabled':''}><option value="user"${u.role==='user'?' selected':''}>Viewer</option><option value="admin"${u.role==='admin'?' selected':''}>Admin</option></select></label>
    <div class="field"><span>Regions</span><div class="chk"><label><input type="checkbox" id="uall" ${u.regions==='ALL'?'checked':''}> All regions</label>
    ${M.R.map(r=>`<label><input type="checkbox" class="ureg" value="${r}" ${u.regions==='ALL'||u.regions.includes(r)?'checked':''}> ${r}</label>`).join('')}</div></div>
-   <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ua" ${u.active?'checked':''} ${self?'disabled':''} style="width:auto"> <span style="margin:0">Active</span></label>
+   <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ua" ${u.active?'checked':''} ${self||u.fixed?'disabled':''} style="width:auto"> <span style="margin:0">Active</span></label>
    <div class="err" id="uerr"></div><button class="btn" type="submit">${i>=0?'Save changes':'Add user'}</button></form>`;
   dlg.showModal();
   $('#uall').onchange=e=>document.querySelectorAll('.ureg').forEach(c=>c.checked=e.target.checked);
@@ -461,7 +437,7 @@ function userForm(i){
   $('#uf').onsubmit=async e=>{e.preventDefault();
     const regs=[...document.querySelectorAll('.ureg:checked')].map(c=>c.value);
     const body={name:$('#un').value,username:$('#uu').value,password:$('#upw').value||undefined,role:$('#ur').value,
-      regions:$('#uall').checked?'ALL':regs,active:$('#ua').checked};
+      regions:$('#uall').checked?'ALL':regs,active:$('#ua').checked,mustChange:$('#umc')?$('#umc').checked:false};
     try{const r=await api(i>=0?'/api/admin/users/'+u.id:'/api/admin/users',{method:i>=0?'PUT':'POST',body});
       if(self){ME=r.user}
       dlg.close();toast(i>=0?'Changes saved':'User added');start(ME);go('users')}

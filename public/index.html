@@ -4,12 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#104A82">
+<meta name="theme-color" content="#0B2F55">
 <title>Nahdi Sell-Out Dashboard | Jamjoom Pharma</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/manrope-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script src="/vendor/chart.umd.js" defer></script>
 <script src="/app.js" defer></script>
@@ -18,15 +16,19 @@
 <div id="boot" class="loading">Loading…</div>
 
 <section id="login" class="hidden">
-  <div class="login-wrap">
+  <div class="login-side">
+    <div class="pair"><span class="tile lg"><img src="/img/jamjoom-icon.png" alt="Jamjoom Pharma"></span><span class="times">×</span><span class="tile lg"><img src="/img/nahdi.png" alt="Nahdi"></span></div>
+    <h1>Nahdi Sell-Out Dashboard</h1>
+    <p>Jamjoom Pharma sales through Nahdi pharmacies, by month, region and product.</p>
+  </div>
+  <div class="login-main">
     <form class="login-box" id="loginForm" autocomplete="on">
-      <div class="logos"><img class="lj" src="/img/jamjoom.png" alt="Jamjoom Pharma"><i></i><img class="ln" src="/img/nahdi.png" alt="Nahdi"></div>
-      <h1>Nahdi Sell-Out Dashboard</h1>
-      <p>Sign in with the account your admin gave you.</p>
+      <h2>Sign in</h2>
+      <p>Use the account your admin gave you.</p>
       <label class="field"><span>Username</span><input id="lu" autocomplete="username" autocapitalize="none" required></label>
       <label class="field"><span>Password</span><input id="lp" type="password" autocomplete="current-password" required></label>
       <div class="err" id="lerr"></div>
-      <button class="btn" type="submit">Sign in</button>
+      <button class="btn block" type="submit">Sign in</button>
     </form>
   </div>
 </section>
@@ -34,22 +36,19 @@
 <div id="app" class="hidden">
   <header class="hdr">
     <div class="hdr-in">
-      <img class="lj" src="/img/jamjoom.png" alt="Jamjoom Pharma">
+      <div class="pair"><span class="tile"><img src="/img/jamjoom-icon.png" alt="Jamjoom Pharma"></span><span class="tile"><img src="/img/nahdi.png" alt="Nahdi"></span></div>
       <div class="hdr-title"><b>Nahdi Sell-Out</b><span id="asof"></span></div>
-      <div class="hdr-right">
-        <img class="ln" src="/img/nahdi.png" alt="Nahdi">
-        <details class="um" id="um"><summary><span class="avatar" id="av"></span><span class="caret">▾</span></summary>
-          <div class="menu"><div class="who" id="who"></div>
-            <button type="button" id="mpw">Change password</button>
-            <button type="button" id="mout">Sign out</button></div></details>
-      </div>
+      <details class="um" id="um"><summary><span class="avatar" id="av"></span><span class="nm" id="nm"></span><span class="caret">▾</span></summary>
+        <div class="menu"><div class="who" id="who"></div>
+          <button type="button" id="mpw">Change password</button>
+          <button type="button" id="mout" class="danger">Sign out</button></div></details>
     </div>
     <nav class="tabs" id="nav" aria-label="Pages"></nav>
   </header>
   <main>
     <h2 id="ptitle" class="sr-only"></h2>
     <div class="fbar" id="fbar">
-      <div class="fhead"><span id="fsum"></span><button class="btn ghost sm" id="ftog" type="button">Filters</button></div>
+      <div class="fhead"><span id="fsum"></span><button class="btn line sm" id="ftog" type="button">Filters</button></div>
       <div class="filters" id="filters"></div>
     </div>
     <div id="page"></div>

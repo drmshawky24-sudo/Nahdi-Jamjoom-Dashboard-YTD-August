@@ -15,8 +15,6 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
-      - key: USER_PASSWORD
-        sync: false
     disk:
       name: dashboard-data
       mountPath: /var/data

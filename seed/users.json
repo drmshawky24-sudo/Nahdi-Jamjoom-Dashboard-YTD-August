@@ -1,0 +1,34 @@
+[
+  {
+    "username": "Dr_Ibrahim_Key_Account_Head",
+    "name": "Dr. Ibrahim",
+    "role": "user",
+    "regions": "ALL",
+    "hash": "$2a$10$RFQ57PECAKtPwy61IBCi3OF5PCZWM0RE4leZx2nmG5/xTHDBrVfPG",
+    "fixed": true
+  },
+  {
+    "username": "Dr_Maged_Country_Sr._Director_Of_Sales",
+    "name": "Dr. Maged",
+    "role": "user",
+    "regions": "ALL",
+    "hash": "$2a$10$TsosOjBJpDvdKdfkKxTfIe2NCY46livZewMfFp5yufHvkJu3ayChm",
+    "fixed": true
+  },
+  {
+    "username": "Dr_Basha_KAM_Supervisor",
+    "name": "Dr. Basha",
+    "role": "user",
+    "regions": "ALL",
+    "hash": "$2a$10$Y3nK6OxshBxbbQuZ.awzM.RgiaTUuWh0mtEbDkeMpGR4t2YibdOj.",
+    "fixed": true
+  },
+  {
+    "username": "user",
+    "name": "Sales Viewer",
+    "role": "user",
+    "regions": "ALL",
+    "fixed": true,
+    "hash": "$2a$10$o7Y3OZ/PYFbc75utik95B.ozkNItQKFQr7/rnJrl3lqsI8aqS4Qu2"
+  }
+]

@@ -6,7 +6,7 @@ Sales dashboard for Nahdi pharmacy sell-out data (Jamjoom Pharma). Node.js + Exp
 
 - Sign-in with two roles: **Admin** (upload data, manage users) and **Viewer** (read-only).
 - Viewers can be limited to specific regions. The server only sends the rows a user is allowed to see.
-- Pages: Overview, BU & Category, Products, Regions, Price & Volume, plus Data and Users for admins.
+- Pages: Overview, BU & Category, Products and Regions, plus Data and Users for admins.
 - Like-for-like YTD: the latest month in the current year is detected automatically and the previous year is compared over the same months.
 - Admins upload the monthly `.xlsx` (sheet **Nahdi Sales Out**), preview it, then replace the data for everyone.
 - Passwords are hashed with bcrypt. Sessions use signed, HTTP-only cookies. Login attempts are rate-limited.
@@ -20,12 +20,15 @@ npm start
 
 Open http://localhost:3000
 
-| Account | Username | First password |
-|---|---|---|
-| Admin  | `admin` | `Jamjoom@Admin26` |
-| Viewer | `user`  | `Jamjoom@User26` |
+Admin: `admin` / `Jamjoom@Admin26` (must be changed at first sign-in; set `ADMIN_PASSWORD` before the first start to use your own).
 
-Both accounts must set a new password at first sign-in. Set `ADMIN_PASSWORD` / `USER_PASSWORD` before the first start to use your own.
+### Fixed viewer accounts
+
+`seed/users.json` holds viewer accounts with fixed passwords (stored as bcrypt hashes). They are created at start-up, never asked to change their password, cannot change it in the app, and get their seed password back on every restart. To change one, replace its hash:
+
+```bash
+node -e "console.log(require('bcryptjs').hashSync('NewPassword', 10))"
+```
 
 ## Deploy
 
@@ -34,7 +37,7 @@ The app stores users, data and upload history as JSON files in `DATA_DIR`. **Use
 ### Render (recommended)
 1. Push this folder to a private GitHub repository.
 2. In Render: **New → Blueprint**, pick the repo. `render.yaml` creates the web service with a 1 GB disk at `/var/data` and a random `SESSION_SECRET`.
-3. Enter `ADMIN_PASSWORD` and `USER_PASSWORD` when asked, then deploy.
+3. Enter `ADMIN_PASSWORD` when asked, then deploy.
 4. Add your own domain under **Settings → Custom Domains**.
 
 Persistent disks need a paid Render plan (Starter).
@@ -52,7 +55,7 @@ Put it behind HTTPS (Nginx, Caddy or your host's proxy). Cookies are marked `Sec
 
 ## Environment variables
 
-See `.env.example`. `PORT`, `NODE_ENV`, `SESSION_SECRET`, `DATA_DIR`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `USER_PASSWORD`, `SESSION_HOURS`.
+See `.env.example`. `PORT`, `NODE_ENV`, `SESSION_SECRET`, `DATA_DIR`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SESSION_HOURS`.
 
 ## Monthly update
 
