@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=no">
+<title>Bonus Converter</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Bonus, KBD, net discount and price calculator. Powered by Shawki">
+<meta property="og:title" content="Bonus Converter">
+<meta property="og:description" content="Bonus, KBD, net discount and price calculator. Powered by Shawki">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#17262d;min-height:100vh;padding:22px 14px 30px;background:#1f4352;background:linear-gradient(170deg,#1f4352,#38788f);-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto}
+h1{color:#fff;font-size:24px;text-align:center}
+.lead{color:#cfe0e6;font-size:14px;text-align:center;margin:5px 0 16px}
+.card{background:#fff;border-radius:18px;padding:15px 16px;margin-bottom:12px}
+h2{font-size:16px;color:#28667c;margin-bottom:10px}
+.chips{display:flex;gap:7px}
+.chips button{flex:1;min-width:0;height:46px;border:1px solid #d5dfe4;border-radius:12px;background:#f2f5f8;font:600 15px/1 inherit;font-family:inherit;color:#17262d;padding:0}
+.chips button.on{background:#28758f;border-color:#28758f;color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
+.row label{font-size:16px;font-weight:600;line-height:1.25}
+.row small{display:block;font-size:13px;font-weight:400;color:#5b6c75}
+.f{position:relative;flex:0 0 152px}
+.f input{width:100%;height:50px;border:1.5px solid #d5dfe4;border-radius:12px;background:#f7f9fb;font-size:20px;font-weight:700;font-family:inherit;color:#17262d;padding:0 46px 0 12px;text-align:right;-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums}
+.f span{position:absolute;right:11px;top:0;line-height:50px;font-size:13px;color:#5b6c75;pointer-events:none}
+.f input:focus{outline:2px solid #28758f;outline-offset:1px}
+.f input.typed{background:#fff4c9;border-color:#e2c34f}
+.f input.calc{background:#e3f3e2;border-color:#93c792}
+#note{font-size:14px;line-height:1.4;color:#fff;text-align:center;min-height:20px;margin:2px 6px 12px}
+#note.bad{background:#fff;color:#a32217;font-weight:600;border-radius:12px;padding:10px}
+.act{display:flex;gap:9px}
+.act button{height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;font-family:inherit}
+#copy{flex:2;background:#fff;color:#1f5569}
+#copy:disabled{opacity:.45}
+#clear{flex:1;background:transparent;border:1.5px solid #b9d2db;color:#fff}
+footer{text-align:center;color:#e3eef2;font-size:15px;font-weight:600;margin-top:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Bonus Converter</h1>
+<p class="lead">Fill what you know, the rest is calculated.</p>
+<noscript><p class="card" style="color:#a32217;font-weight:600">This preview cannot calculate. Open the file in a browser (Chrome or Safari).</p></noscript>
+
+<section class="card">
+<h2>MOH discount</h2>
+<div class="chips" id="moh">
+<button type="button" data-m="16.66">16.66%</button><button type="button" data-m="15">15%</button><button type="button" data-m="13.04" class="on">13.04%</button><button type="button" data-m="9.09">9.09%</button><button type="button" data-m="c">Other</button>
+</div>
+<div class="row" id="crow" hidden><label for="cust">Other MOH rate</label><div class="f"><input id="cust" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+</section>
+
+<section class="card">
+<h2>Discount and bonus</h2>
+<div class="row"><label for="bonus">Bonus</label><div class="f"><input id="bonus" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+<div class="row"><label for="kbd">KBD<small>Basic discount</small></label><div class="f"><input id="kbd" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+<div class="row"><label for="disc">Net discount<small>MOH included</small></label><div class="f"><input id="disc" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+</section>
+
+<section class="card">
+<h2>Price</h2>
+<div class="row"><label for="pub">Before MOH<small>Public price</small></label><div class="f"><input id="pub" inputmode="decimal" autocomplete="off"><span>SAR</span></div></div>
+<div class="row"><label for="pha">After MOH<small>Pharmacy price</small></label><div class="f"><input id="pha" inputmode="decimal" autocomplete="off"><span>SAR</span></div></div>
+<div class="row"><label for="net">Customer price<small>Net price he wants</small></label><div class="f"><input id="net" inputmode="decimal" autocomplete="off"><span>SAR</span></div></div>
+</section>
+
+<p id="note" role="status"></p>
+<div class="act"><button type="button" id="copy" disabled>Copy result</button><button type="button" id="clear">Clear</button></div>
+<footer>Powered by Shawki</footer>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var F=["bonus","kbd","disc","pub","pha","net"];
+var group={bonus:"d",kbd:"d",disc:"d",pub:"p",pha:"p",net:"n"};
+var src={d:null,p:null,n:null},last=[],moh="13.04",text="";
+
+function num(s){
+  s=String(s).trim().replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c)}).replace(/[۰-۹]/g,function(c){return "۰۱۲۳۴۵۶۷۸۹".indexOf(c)}).replace(/[%٪\s]/g,"").replace(/[,٫،]/g,".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(s)?parseFloat(s):NaN;
+}
+function pct(s){var n=num(s);return n<1?n:n/100}      // 60 = 60% = 0.60
+function p2(x){return (Math.round(x*10000+1e-7)/100).toFixed(2)}
+function m2(x){return (Math.round(x*100+1e-7)/100).toFixed(2)}
+
+function solve(){
+  var m=moh==="c"?pct($("cust").value):parseFloat(moh)/100,P=null,b=null,N=null,v;
+  if(moh==="c"&&$("cust").value.trim()==="")return{msg:"Enter the MOH rate."};
+  if(!(m>=0&&m<1))return{bad:"Check the MOH rate."};
+  if(src.p){v=num($(src.p).value);if(!(v>0))return{bad:"Check the price."};P=src.p==="pub"?v:v/(1-m)}
+  if(src.n){N=num($("net").value);if(!(N>0))return{bad:"Check the customer price."}}
+  if(src.d){
+    v=pct($(src.d).value);
+    if(!(v>=0)||(src.d!=="bonus"&&v>=1))return{bad:"Check the percentage."};
+    b=src.d==="bonus"?v:src.d==="kbd"?v/(1-v):(1-m)/(1-v)-1;
+    if(b<-1e-9)return{bad:"Net discount cannot be less than the MOH discount ("+p2(m)+"%)."};
+  }
+  if(P!==null&&N!==null){
+    b=P*(1-m)/N-1;
+    if(b<-0.00005)return{bad:"Customer price is higher than the price after MOH ("+m2(P*(1-m))+" SAR).",P:P,m:m};
+  }
+  if(b!==null){b=Math.max(0,b);if(P!==null&&N===null)N=P*(1-m)/(1+b);else if(N!==null&&P===null)P=N*(1+b)/(1-m)}
+  return{m:m,P:P,b:b,N:N};
+}
+function render(){
+  var r=solve(),o={};
+  if(r.b!=null&&!r.bad){o.bonus=p2(r.b);o.kbd=p2(r.b/(1+r.b));o.disc=p2(1-(1-r.m)/(1+r.b))}
+  if(r.P!=null){o.pub=m2(r.P);o.pha=m2(r.P*(1-r.m))}
+  if(r.N!=null&&!r.bad)o.net=m2(r.N);
+  F.forEach(function(i){
+    var e=$(i),typed=src[group[i]]===i;
+    if(!typed)e.value=o[i]||"";
+    e.className=typed?"typed":o[i]?"calc":"";
+  });
+  $("cust").className=$("cust").value?"typed":"";
+  text="";
+  if(!r.bad&&r.b!=null){
+    text="MOH: "+p2(r.m)+"%\nBonus: "+o.bonus+"%\nKBD: "+o.kbd+"%\nNet Discount: "+o.disc+"%";
+    if(r.P!=null)text+="\nPrice before MOH: "+o.pub+" SAR\nPrice after MOH: "+o.pha+" SAR\nCustomer price: "+o.net+" SAR";
+  }
+  $("copy").disabled=!text;$("copy").textContent="Copy result";
+  $("note").className=r.bad?"bad":"";
+  $("note").textContent=r.bad||r.msg||(r.b!=null?(r.P==null?"Add any price to see the prices too.":""):r.P!=null?"Now add the bonus, a discount or the customer price.":r.N!=null?"Now add a price before or after MOH.":"");
+}
+F.forEach(function(i){
+  $(i).addEventListener("input",function(){
+    var g=group[i],has=$(i).value.trim()!=="";
+    src[g]=has?i:null;
+    last=last.filter(function(x){return x!==g});if(has)last.push(g);
+    // price + discount + customer price together: the older of the last two gives way
+    if(src.p&&src.d&&src.n)src[last.indexOf("d")<last.indexOf("n")?"d":"n"]=null;
+    render();
+  });
+  $(i).addEventListener("focus",function(){var e=this;setTimeout(function(){try{e.setSelectionRange(0,e.value.length)}catch(x){}},0)});
+});
+$("cust").addEventListener("input",render);
+Array.prototype.forEach.call($("moh").children,function(b){
+  b.addEventListener("click",function(){
+    moh=b.getAttribute("data-m");
+    Array.prototype.forEach.call($("moh").children,function(x){x.className=x===b?"on":"";x.setAttribute("aria-pressed",x===b)});
+    $("crow").hidden=moh!=="c";render();if(moh==="c")$("cust").focus();
+  });
+});
+$("clear").addEventListener("click",function(){src={d:null,p:null,n:null};last=[];render()});
+$("copy").addEventListener("click",function(){
+  function done(ok){$("copy").textContent=ok?"Copied":"Copy not allowed here"}
+  function old(){
+    var t=document.createElement("textarea"),ok=false;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;opacity:0;font-size:16px";
+    document.body.appendChild(t);t.focus();t.setSelectionRange(0,text.length);
+    try{ok=document.execCommand("copy")}catch(e){}
+    document.body.removeChild(t);done(ok);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done(true)},old);else old();
+});
+render();
+})();
+</script>
+</body>
+</html>
